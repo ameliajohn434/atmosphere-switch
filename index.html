@@ -1,0 +1,280 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Atmosphere Switch — A Field Guide to Switch Custom Firmware</title>
+<meta name="description" content="What Atmosphere custom firmware is, how its layers fit together, what it can and cannot do, and how to think about safety, updates and backups on Nintendo Switch.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,400;0,600;0,800;0,900;1,400&family=IBM+Plex+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f4f1ea; --panel:#fffdf8; --ink:#171a26; --muted:#5b5f6e; --line:#d9d2c4;
+  --red:#e60012; --blue:#00a8c8; --navy:#10142b; --gold:#e8a33d; --chip:#ece5d5;
+  --serif:"Source Serif 4",Georgia,serif; --sans:"Archivo",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0d1020;--panel:#151936;--ink:#eef0ff;--muted:#a6aac4;--line:#2a2f52;--chip:#1e2347;--navy:#080a18}
+}
+*{box-sizing:border-box} html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--serif);font-size:18px;line-height:1.75;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+#progress{position:fixed;top:0;left:0;height:4px;width:0;background:linear-gradient(90deg,var(--red) 50%,var(--blue) 50%);z-index:50}
+a{color:var(--blue);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{color:var(--red)}
+.wrap{max-width:1180px;margin:0 auto;padding:0 22px}
+/* hero */
+.hero{background:var(--navy);color:#f2f3ff;overflow:hidden;position:relative}
+.hero::after{content:"";position:absolute;right:-120px;top:-120px;width:420px;height:420px;border:70px solid rgba(0,168,200,.16);border-radius:50%}
+.hero::before{content:"";position:absolute;right:60px;bottom:-190px;width:300px;height:300px;border:54px solid rgba(230,0,18,.18);border-radius:50%}
+.hero-in{position:relative;z-index:1;padding-top:64px}
+.kicker{font-family:var(--mono);font-size:.78rem;letter-spacing:.22em;text-transform:uppercase;color:#9fd8e8}
+h1{font-family:var(--sans);font-weight:900;font-size:clamp(2.6rem,7vw,5.2rem);line-height:.98;letter-spacing:-.02em;margin:.35em 0 .3em;max-width:12ch}
+h1 .r{color:var(--red)} h1 .b{color:var(--blue)}
+.dek{font-size:1.22rem;line-height:1.6;color:#c9cdea;max-width:62ch;margin:0 0 34px}
+.strip{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid #2b3060;margin-top:8px}
+.strip div{padding:18px 18px 22px;border-left:1px solid #2b3060}
+.strip div:first-child{border-left:0;padding-left:0}
+.strip b{font-family:var(--sans);font-size:1.5rem;display:block;line-height:1.1}
+.strip span{font-family:var(--mono);font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:#9aa1c7}
+/* layout */
+.layout{display:grid;grid-template-columns:230px 1fr;gap:56px;padding-top:52px;padding-bottom:20px}
+nav.toc{position:sticky;top:28px;align-self:start;font-family:var(--sans)}
+nav.toc p{font-family:var(--mono);font-size:.72rem;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);margin:0 0 12px}
+nav.toc a{display:flex;gap:10px;align-items:baseline;color:var(--ink);text-decoration:none;font-weight:600;font-size:.95rem;padding:9px 10px;border-radius:8px;min-height:40px}
+nav.toc a i{font-family:var(--mono);font-style:normal;font-size:.75rem;color:var(--red)}
+nav.toc a:hover,nav.toc a.on{background:var(--chip)}
+article{min-width:0;max-width:72ch}
+section{scroll-margin-top:30px;padding-bottom:14px}
+.chap{font-family:var(--mono);font-size:.78rem;letter-spacing:.22em;text-transform:uppercase;color:var(--red);margin:38px 0 6px}
+section:first-child .chap{margin-top:0}
+h2{font-family:var(--sans);font-weight:800;font-size:clamp(1.7rem,3.6vw,2.4rem);line-height:1.12;letter-spacing:-.015em;margin:0 0 18px}
+h3{font-family:var(--sans);font-weight:800;font-size:1.15rem;margin:30px 0 8px}
+p{margin:0 0 18px}
+.lead{font-size:1.18rem;line-height:1.7}
+.lead::first-letter{font-family:var(--sans);font-weight:900;font-size:3.1em;float:left;line-height:.85;padding:6px 12px 0 0;color:var(--red)}
+.pull{font-family:var(--sans);font-weight:800;font-size:1.45rem;line-height:1.35;border-top:3px solid var(--ink);border-bottom:1px solid var(--line);padding:20px 0;margin:32px 0}
+.pull em{color:var(--red);font-style:normal}
+.callout{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px 24px;margin:28px 0}
+.callout h3{margin-top:0}
+.callout p:last-child{margin-bottom:0}
+.tag{font-family:var(--mono);font-size:.7rem;letter-spacing:.18em;text-transform:uppercase;background:var(--gold);color:#241a05;padding:3px 9px;border-radius:99px;vertical-align:2px}
+/* layers */
+.layers{margin:26px 0;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.layer{display:grid;grid-template-columns:170px 1fr;gap:18px;padding:16px 20px;background:var(--panel);border-top:1px solid var(--line);align-items:baseline}
+.layer:first-child{border-top:0}
+.layer b{font-family:var(--mono);font-size:.92rem}
+.layer span{color:var(--muted);font-size:.98rem;line-height:1.55}
+.layer:nth-child(1) b{color:var(--red)} .layer:nth-child(2) b{color:#c46a00}
+.layer:nth-child(3) b{color:#8a7a00} .layer:nth-child(4) b{color:#1d8a5f}
+.layer:nth-child(5) b{color:var(--blue)} .layer:nth-child(6) b{color:#6a4fd0}
+/* filter cards */
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 16px}
+.filters button{font-family:var(--sans);font-weight:600;font-size:.9rem;min-height:40px;padding:8px 16px;border-radius:99px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+.filters button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}
+.card h3{margin:0 0 6px;font-size:1.05rem}
+.card p{font-size:.98rem;color:var(--muted);line-height:1.6;margin:0}
+.card .cat{font-family:var(--mono);font-size:.68rem;letter-spacing:.16em;text-transform:uppercase;color:var(--blue)}
+.card[hidden]{display:none}
+ul.tick{padding-left:0;list-style:none}
+ul.tick li{padding:7px 0 7px 34px;position:relative;border-bottom:1px dashed var(--line)}
+ul.tick li::before{content:"";position:absolute;left:2px;top:16px;width:14px;height:14px;border-radius:4px;background:var(--blue)}
+ul.tick li:nth-child(even)::before{background:var(--red);border-radius:50%}
+table{width:100%;border-collapse:collapse;font-size:.98rem;margin:22px 0;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+th{font-family:var(--sans);text-align:left;background:var(--navy);color:#fff;padding:12px 16px;font-size:.85rem;letter-spacing:.04em}
+td{padding:12px 16px;border-top:1px solid var(--line);vertical-align:top;line-height:1.55}
+td:first-child{font-family:var(--sans);font-weight:600;white-space:nowrap}
+details{border-top:1px solid var(--line);padding:6px 0}
+details:last-of-type{border-bottom:1px solid var(--line)}
+summary{font-family:var(--sans);font-weight:700;cursor:pointer;padding:12px 4px;min-height:44px;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";float:right;color:var(--red);font-size:1.3rem;line-height:1}
+details[open] summary::after{content:"–"}
+details p{color:var(--muted);padding:0 4px 14px;margin:0}
+.anchor-link{background:linear-gradient(transparent 62%,rgba(232,163,61,.55) 62%);font-weight:600;color:inherit;padding:0 2px}
+footer{border-top:1px solid var(--line);margin-top:44px;padding:30px 0 54px;color:var(--muted);font-size:.95rem}
+footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+@media(max-width:860px){
+  .layout{grid-template-columns:1fr;gap:8px;padding-top:34px}
+  nav.toc{position:static;display:flex;flex-wrap:wrap;gap:4px;margin-bottom:14px}
+  nav.toc p{width:100%} nav.toc a{padding:8px}
+  .strip{grid-template-columns:1fr 1fr}.strip div{padding-left:14px}.strip div:nth-child(odd){border-left:0;padding-left:0}
+  .cards{grid-template-columns:1fr}.layer{grid-template-columns:1fr;gap:2px}
+  td:first-child{white-space:normal}
+  .hero-in{padding-top:44px}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div id="progress" aria-hidden="true"></div>
+
+<header class="hero">
+  <div class="wrap hero-in">
+    <p class="kicker">Field Guide · Nintendo Switch · Custom Firmware</p>
+    <h1>Inside the <span class="r">Atmosphere</span> <span class="b">Switch</span> Layers</h1>
+    <p class="dek">Atmosphere is the open-source custom firmware that turned a games console into a small, hackable computer. This guide explains what it actually is, how its named layers fit together, and where the real risks sit — in plain language, without the forum folklore.</p>
+    <div class="strip">
+      <div><b>2018</b><span>First public releases</span></div>
+      <div><b>Open source</b><span>Community developed</span></div>
+      <div><b>6 layers</b><span>Named like the sky</span></div>
+      <div><b>SD card</b><span>Where it mostly lives</span></div>
+    </div>
+  </div>
+</header>
+
+<div class="wrap layout">
+  <nav class="toc" aria-label="Contents">
+    <p>Chapters</p>
+    <a href="#what"><i>01</i>What it is</a>
+    <a href="#layers"><i>02</i>The six layers</a>
+    <a href="#hardware"><i>03</i>Which consoles</a>
+    <a href="#uses"><i>04</i>What people do</a>
+    <a href="#safety"><i>05</i>Safety &amp; bans</a>
+    <a href="#updates"><i>06</i>Updating well</a>
+    <a href="#faq"><i>07</i>Questions</a>
+  </nav>
+
+  <article>
+    <section id="what">
+      <p class="chap">Chapter 01</p>
+      <h2>What Atmosphere actually is</h2>
+      <p class="lead">When people talk about a modded Nintendo Switch, they are usually talking about Atmosphere. It is a piece of <a href="https://en.wikipedia.org/wiki/Custom_firmware">custom firmware</a> — replacement system software — for the <a href="https://en.wikipedia.org/wiki/Nintendo_Switch">Nintendo Switch</a> family of consoles, built and maintained in the open by a small group of developers, most prominently the researcher known as SciresM, with contributions from many others. It is free, its source code is public, and it has been the reference point for Switch homebrew since the console's early years.</p>
+      <p>That last word matters. <a href="https://en.wikipedia.org/wiki/Homebrew_(video_games)">Homebrew</a> is the long tradition of running software you wrote yourself, or that other hobbyists wrote, on hardware that was sold to you as a closed box. Atmosphere exists to make that possible: it loosens the console's restrictions just enough that unsigned, community-made programs can run alongside the official system. It is not a shop, it does not come bundled with games, and on its own it does not change what your console can play. Think of it less as a product and more as a foundation — the layer everything else stands on.</p>
+      <p>A useful mental model is a second operating system that shares the house with the first. The official Nintendo system, often called Horizon or simply the stock firmware, still does the heavy lifting: drawing the home screen, talking to controllers, running your cartridge and downloaded games. Atmosphere sits underneath and around it, patching and extending behaviour as the system boots. Because it lives mostly on the microSD card rather than being permanently flashed into the console, a Switch running Atmosphere can usually return to a completely stock state simply by rebooting without it.</p>
+    </section>
+
+    <section id="layers">
+      <p class="chap">Chapter 02</p>
+      <h2>Six layers, named after the sky</h2>
+      <p>The project's name is not decoration. Atmosphere is organised as a stack of components named after the layers of the Earth's atmosphere, from the ground up to near space. Each piece has one job, and knowing which piece does what makes error messages, update notes and forum threads suddenly readable.</p>
+      <div class="layers">
+        <div class="layer"><b>fusee</b><span>The entry point. A small bootloader payload that starts the whole chain and hands control to the rest of the stack.</span></div>
+        <div class="layer"><b>exosphere</b><span>The secure monitor, replacing part of the console's most privileged layer and mediating access to hardware secrets.</span></div>
+        <div class="layer"><b>stratosphere</b><span>The system-module layer, where background services are patched or replaced so homebrew can hook into the system.</span></div>
+        <div class="layer"><b>troposphere</b><span>The homebrew-facing layer: the pieces that let community applications run, including the loader for unsigned code.</span></div>
+        <div class="layer"><b>thermosphere</b><span>An experimental emulation layer for running the system software in a virtualised environment, still a research project.</span></div>
+        <div class="layer"><b>mesosphere</b><span>A clean-room reimplementation of the console's kernel — the deepest layer, rebuilt from scratch by the team.</span></div>
+      </div>
+      <p>You will rarely touch these directly. Their value to an ordinary user is diagnostic. When a new official firmware update breaks something, the fix usually lands in one named component, and the release notes say which. When a guide tells you a particular file belongs in a particular folder, it is really telling you which layer that file belongs to.</p>
+      <div class="pull">Atmosphere is not one program. It is a <em>stack of small, named promises</em>, each keeping one part of the system honest.</div>
+    </section>
+
+    <section id="hardware">
+      <p class="chap">Chapter 03</p>
+      <h2>Which consoles can run it</h2>
+      <p>Not every Switch is equal, and this is where honest guides earn their keep. The original 2017 model shipped with a hardware flaw in its Tegra processor's recovery mode — a flaw that cannot be patched by software, because it lives in read-only boot code. Those early units, often called unpatched or V1 consoles, can enter a recovery state and accept a payload over USB. That is the classic, solder-free route into Atmosphere, and it is why early serial numbers command a premium on the second-hand market.</p>
+      <p>Nintendo revised the hardware in 2019 with the model nicknamed Mariko, which closed that door, and later models — the Switch Lite and the OLED model — were never open in the first place. Running custom firmware on those requires a modchip: a small board soldered inside the console that glitches the processor at boot. That is real electronics work with real risk of damaging the machine, and it changes the character of the hobby from software tinkering to hardware modification. Anyone considering it should understand that a chipped console is permanently altered in a way an unpatched V1 running from an SD card is not.</p>
+      <p>If you are reading around the topic before deciding anything, a resource such as <a class="anchor-link" href="https://atmosphereswitch.com/">atmosphereswitch</a> can help you get oriented, but treat every guide — including this one — as a map rather than a guarantee. Serial-number checkers can tell you whether an original-model console is likely to be unpatched, yet "likely" is doing real work in that sentence: ranges overlap, shells get swapped, and sellers are not always careful. The only certain test is the console itself, in your hands, behaving the way the documentation says an unpatched unit behaves.</p>
+      <table>
+        <tr><th>Model</th><th>Route to Atmosphere</th><th>Character</th></tr>
+        <tr><td>Original (2017, unpatched)</td><td>Recovery-mode payload over USB</td><td>Software-only, reversible</td></tr>
+        <tr><td>Revised (2019, Mariko)</td><td>Internal modchip</td><td>Soldering, permanent</td></tr>
+        <tr><td>Switch Lite</td><td>Internal modchip</td><td>Soldering, permanent</td></tr>
+        <tr><td>Switch OLED</td><td>Internal modchip</td><td>Soldering, permanent</td></tr>
+      </table>
+    </section>
+
+    <section id="uses">
+      <p class="chap">Chapter 04</p>
+      <h2>What people actually do with it</h2>
+      <p>Strip away the mythology and the everyday uses are surprisingly domestic. People back up their save files before a console repair. They move saves between consoles without a subscription. They run emulators for systems they grew up with, media players, file managers and FTP servers. They apply fan-made translations and quality-of-life patches to games they own, fix frame-rate caps on older titles, and theme the home screen that Nintendo has kept stubbornly plain for years. Developers use it as a test bench: a Switch running Atmosphere is a cheap, capable ARM computer with excellent controls already attached.</p>
+      <p>Use the filters below to see the main families of homebrew that Atmosphere makes possible.</p>
+      <div class="filters" role="group" aria-label="Filter uses">
+        <button type="button" data-f="all" aria-pressed="true">Everything</button>
+        <button type="button" data-f="saves" aria-pressed="false">Saves &amp; backups</button>
+        <button type="button" data-f="play" aria-pressed="false">Play &amp; media</button>
+        <button type="button" data-f="system" aria-pressed="false">System tweaks</button>
+      </div>
+      <div class="cards">
+        <div class="card" data-cat="saves"><span class="cat">Saves &amp; backups</span><h3>Save management</h3><p>Export, archive and restore save data for games you own, so a lost or repaired console does not mean a lost hundred hours.</p></div>
+        <div class="card" data-cat="saves"><span class="cat">Saves &amp; backups</span><h3>Full system backup</h3><p>A complete copy of the internal storage, taken before experimenting, is the difference between a scare and a brick.</p></div>
+        <div class="card" data-cat="play"><span class="cat">Play &amp; media</span><h3>Emulation</h3><p>RetroArch and standalone emulators turn the console into a portable museum for the systems of your childhood.</p></div>
+        <div class="card" data-cat="play"><span class="cat">Play &amp; media</span><h3>Media &amp; streaming</h3><p>Homebrew players handle video and music formats the stock system ignores, and stream from a home server.</p></div>
+        <div class="card" data-cat="system"><span class="cat">System tweaks</span><h3>Themes &amp; overlays</h3><p>Custom home-screen themes and in-game overlays for clocks, battery stats and quick settings.</p></div>
+        <div class="card" data-cat="system"><span class="cat">System tweaks</span><h3>Performance tuning</h3><p>Careful clock adjustments can smooth out older games — with heat and battery life as the honest trade-offs.</p></div>
+      </div>
+    </section>
+
+    <section id="safety">
+      <p class="chap">Chapter 05</p>
+      <h2>Safety, bans and the two-system habit</h2>
+      <p>Every honest conversation about Switch custom firmware eventually reaches the word "ban". Nintendo can detect modified systems that connect to its online services, and the consequence — losing access to the eShop and online play on that console — is effectively permanent. The community's answer is a discipline rather than a trick: keep two worlds apart.</p>
+      <ul class="tick">
+        <li><strong>sysMMC</strong> is the console's real internal system. Kept clean and stock, it is the one that goes online.</li>
+        <li><strong>emuMMC</strong> is a copy of that system living on the SD card. Atmosphere runs here, offline, where experiments belong.</li>
+        <li><strong>Blocking</strong> tools and DNS settings stop the emulated system from phoning home by accident.</li>
+        <li><strong>Backups</strong> of the internal storage and boot keys are taken first, stored twice, and never skipped.</li>
+      </ul>
+      <p>That separation is the whole game. A console whose internal system has never run modified software, and whose modified environment never touches Nintendo's servers, presents a very different risk profile from one where everything is mixed together. Nothing makes the risk literally zero — anyone who promises that is selling something — but the two-system habit is the reason many long-time users have run Atmosphere for years without incident. The failures you read about almost always trace back to a shortcut: going online in the wrong environment, installing sketchy packages, or skipping the backup step because the guide felt long.</p>
+      <div class="callout">
+        <h3>The backup rule <span class="tag">Non-negotiable</span></h3>
+        <p>Before anything else, make a full backup of the console's internal storage and its unique keys, and keep copies in two places. Those files are specific to your individual console; nobody else's backup can save you. Every recovery story in the scene begins with someone who did this, and every tragedy begins with someone who meant to.</p>
+      </div>
+    </section>
+
+    <section id="updates">
+      <p class="chap">Chapter 06</p>
+      <h2>Updating without breaking your setup</h2>
+      <p>Most Atmosphere problems are update problems. A new official firmware arrives, an eager user installs it on day one, and the custom firmware — written against the previous version — no longer boots. The fix is patience with a specific order of operations. Wait for an Atmosphere release that names support for the new firmware. Update Atmosphere and its companion tools first. Only then update the system, and do it in the emulated environment before touching anything else. The same logic applies in miniature to homebrew apps: overlays and system modules are the pieces most sensitive to version changes, so when something misbehaves after an update, suspect them first.</p>
+    </section>
+
+    <section id="faq">
+      <p class="chap">Chapter 07</p>
+      <h2>Questions people ask first</h2>
+      <details><summary>Is Atmosphere itself legal to use?</summary><p>Custom firmware and homebrew sit in a long-established grey area that varies by country, but running your own software on your own hardware is the use the project is built and documented for. What clearly crosses lines is distributing or downloading copyrighted games you do not own. This guide is information, not legal advice.</p></details>
+      <details><summary>Will it slow my console down or wear it out?</summary><p>Atmosphere itself adds negligible overhead. Performance-tuning tools can raise clocks, which means more heat and faster battery drain — that is a choice you make per game, not a side effect of installing the firmware.</p></details>
+      <details><summary>Can I go back to a completely stock console?</summary><p>On an unpatched original model, yes: the modified environment lives on the SD card, and booting normally returns a stock system, provided the internal storage was kept clean. A modchipped console is a different story, since the hardware itself was altered.</p></details>
+      <details><summary>What is the single biggest beginner mistake?</summary><p>Skipping the backup, closely followed by updating the official firmware before Atmosphere supports it. Both are boring, both are preventable, and together they account for most of the distress in help threads.</p></details>
+      <p style="margin-top:26px">Atmosphere endures because it treats the Switch as what it physically is: a capable little computer that its owner should be allowed to understand. Learn the layers, keep your two worlds apart, back up before you experiment, and update in the right order. Do those four things and the sky, as the name promises, stays calm.</p>
+    </section>
+  </article>
+</div>
+
+<footer>
+  <div class="wrap">
+    <span>An independent field guide to Atmosphere custom firmware for Nintendo Switch.</span>
+    <span>Not affiliated with Nintendo. Homebrew responsibly.</span>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var bar=document.getElementById('progress');
+  function onScroll(){
+    var h=document.documentElement;
+    var max=h.scrollHeight-h.clientHeight;
+    bar.style.width=(max>0?(h.scrollTop/max)*100:0)+'%';
+  }
+  document.addEventListener('scroll',onScroll,{passive:true}); onScroll();
+
+  var btns=document.querySelectorAll('.filters button');
+  var cards=document.querySelectorAll('.card');
+  btns.forEach(function(b){
+    b.addEventListener('click',function(){
+      btns.forEach(function(x){x.setAttribute('aria-pressed','false')});
+      b.setAttribute('aria-pressed','true');
+      var f=b.getAttribute('data-f');
+      cards.forEach(function(c){
+        c.hidden = !(f==='all'||c.getAttribute('data-cat')===f);
+      });
+    });
+  });
+
+  var links=document.querySelectorAll('nav.toc a');
+  var secs=[].map.call(links,function(a){return document.querySelector(a.getAttribute('href'))});
+  function spy(){
+    var y=window.scrollY+140, cur=0;
+    secs.forEach(function(s,i){ if(s && s.offsetTop<=y) cur=i; });
+    links.forEach(function(a,i){ a.classList.toggle('on',i===cur); });
+  }
+  document.addEventListener('scroll',spy,{passive:true}); spy();
+})();
+</script>
+</body>
+</html>
